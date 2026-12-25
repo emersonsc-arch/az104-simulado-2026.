@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Simulador de estudo para o exame AZ-104 com questões originais, modos de simulado cronometrado, estudo por domínio e revisão de erros. Projeto de estudo, sem afiliação com a Microsoft.">
+  <title>Simulador de estudo AZ-104</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+  <header class="topo">
+    <div class="container topo-interno">
+      <div>
+        <h1>Simulador de estudo AZ-104</h1>
+        <p class="subtitulo">Questões originais de estudo &middot; projeto pessoal, sem afiliação com a Microsoft &middot; não é certificação obtida</p>
+      </div>
+      <p class="selo-exame" aria-label="Código do exame de estudo">AZ-104</p>
+    </div>
+  </header>
+
+  <main id="conteudo" class="container">
+    <!-- Tela inicial / configuração -->
+    <section id="tela-inicio" aria-labelledby="titulo-inicio">
+      <h2 id="titulo-inicio">Configurar sessão</h2>
+      <form id="form-config" class="cartao">
+        <div class="grade-form">
+          <div>
+            <label for="campo-modo">Modo</label>
+            <select id="campo-modo" name="modo">
+              <option value="simulado" selected>Simulado cronometrado</option>
+              <option value="estudo">Estudo por domínio (feedback imediato)</option>
+              <option value="revisao">Revisão de erros da última sessão</option>
+            </select>
+          </div>
+          <div>
+            <label for="campo-dominio">Domínio</label>
+            <select id="campo-dominio" name="dominio">
+              <option value="todas" selected>Todos os domínios</option>
+            </select>
+          </div>
+          <div>
+            <label for="campo-quantidade">Questões</label>
+            <input id="campo-quantidade" name="quantidade" type="number" min="1" max="60" step="1" value="40">
+          </div>
+          <div>
+            <label for="campo-minutos">Tempo do simulado (minutos)</label>
+            <input id="campo-minutos" name="minutos" type="number" min="1" max="240" step="1" value="60">
+          </div>
+          <div>
+            <label for="campo-seed">Seed do embaralhamento (opcional)</label>
+            <input id="campo-seed" name="seed" type="text" placeholder="Ex.: turma-01" autocomplete="off">
+            <p class="ajuda">Mesma seed = mesma ordem de questões e alternativas. Útil para repetir um simulado.</p>
+          </div>
+        </div>
+        <p id="aviso-config" class="aviso" role="alert" hidden></p>
+        <button type="submit" class="btn btn-primario">Iniciar</button>
+      </form>
+
+      <section class="cartao" aria-labelledby="titulo-banco">
+        <h3 id="titulo-banco">Banco de questões</h3>
+        <p id="resumo-banco">Carregando…</p>
+        <ul id="lista-dominios"></ul>
+      </section>
+
+      <section class="cartao" aria-labelledby="titulo-historico">
+        <div class="linha-titulo">
+          <h3 id="titulo-historico">Histórico neste navegador</h3>
+          <button id="btn-limpar-historico" type="button" class="btn btn-secundario btn-pequeno">Limpar histórico</button>
+        </div>
+        <p id="historico-vazio">Nenhuma sessão concluída ainda. O histórico fica só no seu navegador (localStorage).</p>
+        <div class="tabela-rolavel">
+          <table id="tabela-historico" hidden>
+            <thead>
+              <tr><th scope="col">Data</th><th scope="col">Modo</th><th scope="col">Acertos</th><th scope="col">Resultado</th></tr>
+            </thead>
+            <tbody id="historico-corpo"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+    <!-- Tela da sessão -->
+    <section id="tela-sessao" aria-labelledby="titulo-sessao" hidden>
+      <div class="sessao-topo">
+        <h2 id="titulo-sessao">Sessão</h2>
+        <p id="cronometro" class="cronometro" role="timer" aria-label="Tempo restante" hidden>60:00</p>
+      </div>
+      <div class="progresso" role="progressbar" id="barra-progresso" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Progresso da sessão">
+        <div id="barra-progresso-preenchimento"></div>
+      </div>
+      <p id="status-questao" aria-live="polite"></p>
+
+      <div class="sessao-grade">
+      <aside class="painel-questoes" aria-labelledby="titulo-painel-questoes">
+        <h3 id="titulo-painel-questoes">Questões</h3>
+        <div id="grade-questoes" class="grade-questoes"></div>
+        <p class="legenda-questoes"><span class="legenda-atual"></span> Atual <span class="legenda-respondida"></span> Respondida <span class="legenda-revisao"></span> Revisar</p>
+        <button id="btn-revisao" type="button" class="btn btn-secundario btn-pequeno" aria-pressed="false">Marcar para revisão</button>
+      </aside>
+      <article class="cartao questao-cartao" aria-labelledby="texto-questao">
+        <p class="meta-questao"><span id="dominio-questao"></span> &middot; <span id="tema-questao"></span></p>
+        <h3 id="texto-questao" tabindex="-1"></h3>
+        <fieldset>
+          <legend class="somente-leitor">Alternativas</legend>
+          <div id="alternativas"></div>
+        </fieldset>
+        <p class="ajuda">Teclado: teclas 1–4 ou A–D escolhem a alternativa; setas ← → navegam entre questões.</p>
+        <div id="feedback" class="feedback" aria-live="polite" hidden></div>
+      </article>
+      </div>
+
+      <nav class="acoes-sessao" aria-label="Navegação da sessão">
+        <button id="btn-anterior" type="button" class="btn btn-secundario">Anterior</button>
+        <button id="btn-conferir" type="button" class="btn btn-secundario" hidden>Conferir resposta</button>
+        <button id="btn-proxima" type="button" class="btn btn-secundario">Próxima</button>
+        <button id="btn-encerrar" type="button" class="btn btn-primario">Encerrar e ver resultado</button>
+        <button id="btn-abandonar" type="button" class="btn btn-perigo">Abandonar sessão</button>
+      </nav>
+    </section>
+
+    <!-- Tela de resultado -->
+    <section id="tela-resultado" aria-labelledby="titulo-resultado" hidden>
+      <h2 id="titulo-resultado" tabindex="-1">Resultado</h2>
+      <div class="cartao">
+        <p id="resumo-resultado" class="resumo-resultado"></p>
+        <h3>Desempenho por domínio</h3>
+        <div id="grafico-dominios"></div>
+      </div>
+      <div class="cartao">
+        <h3>Revisão de erros</h3>
+        <p id="revisao-vazia" hidden>Sem erros nesta sessão. Bom trabalho.</p>
+        <ol id="lista-revisao" class="lista-revisao"></ol>
+      </div>
+      <div class="acoes-sessao">
+        <button id="btn-revisar-erros" type="button" class="btn btn-primario">Refazer só os erros</button>
+        <button id="btn-voltar-inicio" type="button" class="btn btn-secundario">Voltar ao início</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <div class="container">
+      <p>Projeto de estudo de Emerson Sales (SRE/cloud estudando Azure). Questões originais escritas para este repositório — não são questões oficiais da Microsoft e não garantem aprovação. Nomes de serviços e domínios pertencem aos respectivos detentores.</p>
+    </div>
+  </footer>
+
+  <script src="assets/engine.js"></script>
+  <script src="assets/questions.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>
