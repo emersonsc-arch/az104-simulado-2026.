@@ -123,9 +123,40 @@ test('buildReview lista só erros e brancos, com explicação', () => {
   }
 });
 
+test('toda questão explica por que cada alternativa está certa ou errada', () => {
+  for (const q of QUESTIONS) {
+    assert.equal(q.alternativeExplanations.length, q.alternatives.length, q.id);
+    for (const text of q.alternativeExplanations) {
+      assert.ok(typeof text === 'string' && text.trim().length >= 30, `${q.id}: explicação curta`);
+    }
+    assert.equal(new Set(q.alternativeExplanations).size, q.alternatives.length, `${q.id}: duplicada`);
+  }
+});
+
+test('embaralhar alternativas mantém cada explicação junto da sua alternativa', () => {
+  const prepared = Engine.prepareQuestions(QUESTIONS, { count: QUESTIONS.length, seed: 'expl' });
+  for (const q of prepared) {
+    const source = QUESTIONS.find((item) => item.id === q.id);
+    q.alternatives.forEach((text, index) => {
+      const originalIndex = source.alternatives.indexOf(text);
+      assert.equal(q.alternativeExplanations[index], source.alternativeExplanations[originalIndex],
+        `${q.id}: explicação trocou de alternativa`);
+    });
+    assert.equal(q.alternativeExplanations[q.correctIndex],
+      source.alternativeExplanations[source.correctIndex]);
+  }
+  const review = Engine.buildReview(prepared, prepared.map(() => null));
+  assert.equal(review.length, prepared.length);
+  assert.ok(review.every((item) => item.alternativeExplanations.length === item.alternatives.length));
+});
+
 test('isValidQuestion rejeita questão sem explicação ou correta fora do intervalo', () => {
   const base = { ...QUESTIONS[0] };
   assert.equal(Engine.isValidQuestion({ ...base, explanation: '  ' }), false);
+  assert.equal(Engine.isValidQuestion({ ...base, alternativeExplanations: ['só uma'] }), false);
+  assert.equal(Engine.isValidQuestion({
+    ...base, alternativeExplanations: base.alternativeExplanations.map(() => '')
+  }), false);
   assert.equal(Engine.isValidQuestion({ ...base, correctIndex: 99 }), false);
   assert.equal(Engine.isValidQuestion({ ...base, alternatives: ['só uma'] }), false);
   assert.equal(Engine.isValidQuestion(null), false);

@@ -13,9 +13,11 @@ Simulador **de estudo** para o exame Microsoft AZ-104 (Azure Administrator), fei
 
 - **Simulado cronometrado** — padrão de 40 questões em 60 minutos, configurável
   (quantidade de questões e tempo). Ao expirar, a sessão encerra e mostra o resultado.
-- **Estudo por domínio** — feedback imediato com explicação ao conferir cada resposta.
+- **Estudo por domínio** — feedback imediato ao conferir cada resposta, com a
+  explicação de **por que a alternativa certa está certa e por que cada errada
+  está errada** (o que aquele recurso/efeito realmente faz).
 - **Revisão de erros** — refaz só as questões erradas/em branco da última sessão,
-  ou revisa os erros na tela de resultado com a explicação de cada um.
+  ou revisa os erros na tela de resultado com a explicação de cada alternativa.
 - **Embaralhamento** de questões e alternativas, com **seed opcional**: a mesma seed
   reproduz a mesma ordem (útil para repetir um simulado ou compartilhar com colegas).
 - **Resultado por domínio** com gráfico de barras próprio (HTML/CSS, sem biblioteca).
@@ -57,8 +59,9 @@ node scripts/smoke.js                # sobe servidor estático e confere os arqu
 ```
 
 O CI (`.github/workflows/ci.yml`) roda os três passos a cada push e pull request.
-O validador falha se houver questão sem explicação, alternativa duplicada (incluindo
-a correta duplicada), id repetido ou domínio desconhecido.
+O validador falha se houver questão sem explicação, sem explicação específica de
+cada alternativa, alternativa duplicada (incluindo a correta duplicada), id
+repetido ou domínio desconhecido.
 
 ## Arquitetura
 
